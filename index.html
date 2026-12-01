@@ -1,0 +1,1831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f2f1e9">
+  <title>Mathematico — Math & Science Calculator</title>
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [["\\(", "\\)"]] },
+      startup: { typeset: false }
+    };
+  </script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f2f1e9;
+      --surface: #fffefa;
+      --surface-alt: #e9eee7;
+      --ink: #202a2d;
+      --muted: #6d7978;
+      --line: #dce1d8;
+      --accent: #b94f36;
+      --accent-soft: #f7e6dc;
+      --gold: #d49b3f;
+      --sidebar: #19272b;
+      --sidebar-ink: #f4f3e9;
+      --sidebar-muted: #a7b3ae;
+      --shadow: 0 18px 50px rgba(27,39,39,.07);
+      --cursor-x: 50vw;
+      --cursor-y: 50vh;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "DM Sans", sans-serif;
+      transition: background .25s, color .25s;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      z-index: 0;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(280px circle at var(--cursor-x) var(--cursor-y), color-mix(in srgb, var(--accent) 9%, transparent), transparent 74%);
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 28px 20px 18px;
+      overflow: hidden;
+      background: var(--sidebar);
+      color: var(--sidebar-ink);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 28px;
+    }
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 13px;
+      background: var(--accent);
+      color: white;
+      font: 700 24px "DM Mono", monospace;
+    }
+    .brand h1 {
+      margin: 0;
+      font: 800 17px/1.1 "Manrope", sans-serif;
+      letter-spacing: -.04em;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--sidebar-muted);
+      font-size: 11px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .theme-link {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 22px;
+      padding: 12px 13px;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 12px;
+      background: rgba(255,255,255,.06);
+      color: var(--sidebar-ink);
+      text-align: left;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background .2s, border-color .2s;
+    }
+    .theme-link:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.24); }
+    .theme-link .arrow { color: #d4b568; font-size: 18px; }
+    .search-wrap { position: relative; margin-bottom: 18px; }
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 11px;
+      color: var(--sidebar-muted);
+      font-size: 17px;
+      pointer-events: none;
+    }
+    .search-wrap input {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px 0 38px;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 11px;
+      outline: none;
+      background: rgba(255,255,255,.08);
+      color: white;
+      font-size: 13px;
+    }
+    .search-wrap input::placeholder { color: #a7b3ae; }
+    .search-wrap input:focus { border-color: #d6aa59; box-shadow: 0 0 0 3px rgba(214,170,89,.16); }
+    .sidebar-label {
+      margin: 0 0 9px;
+      color: var(--sidebar-muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    .category-list {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .category-chip {
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 99px;
+      padding: 6px 9px;
+      background: transparent;
+      color: var(--sidebar-muted);
+      font-size: 10px;
+      transition: color .18s, background .18s, border-color .18s;
+    }
+    .category-chip:hover { color: white; border-color: rgba(255,255,255,.4); }
+    .category-chip.active { color: #1d292b; background: #e5bc70; border-color: #e5bc70; }
+    .formula-list {
+      flex: 1;
+      min-height: 0;
+      margin: 0 -7px;
+      padding: 0 7px 10px;
+      overflow-y: auto;
+      scrollbar-color: #506063 transparent;
+      scrollbar-width: thin;
+    }
+    .formula-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 9px 10px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: #d3dbd5;
+      text-align: left;
+      transition: background .18s, color .18s;
+    }
+    .formula-item:hover { background: rgba(255,255,255,.08); color: white; }
+    .formula-item.active { background: rgba(223,177,99,.17); color: #ffda92; }
+    .formula-icon {
+      width: 27px;
+      height: 27px;
+      flex: 0 0 27px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: rgba(255,255,255,.08);
+      color: #dcb465;
+      font: 12px "DM Mono", monospace;
+    }
+    .formula-item.active .formula-icon { background: #dfb163; color: #1d292b; }
+    .formula-name {
+      overflow: hidden;
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .empty-list {
+      padding: 14px 10px;
+      color: var(--sidebar-muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .sidebar-bottom {
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,.11);
+      color: var(--sidebar-muted);
+      font-size: 10px;
+    }
+
+    .main {
+      min-width: 0;
+      padding: 34px clamp(22px, 5vw, 72px) 60px;
+    }
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      max-width: 1120px;
+      margin: 0 auto 34px;
+    }
+    .breadcrumbs {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .breadcrumbs strong { color: var(--ink); font-weight: 600; }
+    .catalog-count {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #64a279;
+      box-shadow: 0 0 0 4px rgba(100,162,121,.12);
+    }
+    .workspace { max-width: 1120px; margin: auto; }
+    .formula-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      margin: 0 0 22px;
+    }
+    .eyebrow {
+      margin: 0 0 9px;
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+    .formula-heading h2 {
+      margin: 0;
+      font: 800 clamp(30px, 4vw, 47px)/1.06 "Manrope", sans-serif;
+      letter-spacing: -.055em;
+    }
+    .formula-description {
+      max-width: 600px;
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+    .category-tag {
+      flex: 0 0 auto;
+      margin-top: 4px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .equation-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 20px;
+      padding: 21px 24px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .equation-card::before {
+      content: "";
+      position: absolute;
+      top: -50px;
+      right: 12%;
+      width: 120px;
+      height: 120px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      opacity: .6;
+    }
+    .equation-label {
+      margin: 0 0 7px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+    }
+    .equation {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+      color: var(--ink);
+      font: 500 clamp(20px, 3vw, 29px) "DM Mono", monospace;
+      letter-spacing: 0;
+      line-height: 1.4;
+      overflow-x: auto;
+    }
+    .equation mjx-container { font-size: 1.05em; }
+    .equation-hint {
+      position: relative;
+      z-index: 1;
+      max-width: 210px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.5;
+      text-align: right;
+    }
+    .work-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, .92fr) minmax(320px, 1.08fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+    .panel {
+      min-width: 0;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 19px;
+    }
+    .panel-head h3 {
+      margin: 0;
+      font: 700 16px "Manrope", sans-serif;
+      letter-spacing: -.025em;
+    }
+    .panel-head p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .step-number {
+      width: 27px;
+      height: 27px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font: 12px "DM Mono", monospace;
+    }
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 13px 11px;
+    }
+    .field { min-width: 0; }
+    .field.wide { grid-column: 1 / -1; }
+    .field label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .input-shell {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      transition: border-color .16s, box-shadow .16s;
+    }
+    .input-shell:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+    }
+    .input-shell input {
+      width: 100%;
+      min-width: 0;
+      height: 42px;
+      padding: 0 11px;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--ink);
+      font: 14px "DM Mono", monospace;
+    }
+    .input-shell select {
+      width: 100%;
+      min-width: 0;
+      height: 42px;
+      padding: 0 11px;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--ink);
+      font: 14px "DM Mono", monospace;
+      cursor: pointer;
+    }
+    .input-shell input::placeholder { color: #aab3ae; font: 12px "DM Sans", sans-serif; }
+    .input-shell .unit {
+      flex: 0 0 auto;
+      padding: 0 10px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { margin: 0; appearance: none; }
+    input[type="number"] { appearance: textfield; }
+    .calculate-button {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 18px;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      color: white;
+      font-size: 13px;
+      font-weight: 700;
+      transition: filter .18s, transform .18s;
+    }
+    .calculate-button:hover { filter: brightness(.92); transform: translateY(-1px); }
+    .calculate-button:active { transform: translateY(0); }
+    .calculate-button span { font-size: 17px; }
+    .message {
+      min-height: 18px;
+      margin: 10px 0 0;
+      color: #aa382f;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    .result-box {
+      display: none;
+      margin-top: 16px;
+      padding: 15px;
+      border: 1px solid color-mix(in srgb, #69a47c 35%, var(--line));
+      border-radius: 12px;
+      background: color-mix(in srgb, #69a47c 9%, var(--surface));
+    }
+    .result-box.show { display: block; animation: result-in .28s ease-out; }
+    @keyframes result-in {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .result-title {
+      margin: 0 0 10px;
+      color: #48865d;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    .result-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 0;
+      border-top: 1px solid color-mix(in srgb, #69a47c 20%, transparent);
+    }
+    .result-row:first-of-type { border-top: 0; }
+    .result-row span { color: var(--muted); font-size: 11px; }
+    .result-row strong { color: var(--ink); font: 600 16px "DM Mono", monospace; text-align: right; }
+    .visual-panel { display: flex; flex-direction: column; }
+    .visual-stage {
+      flex: 1;
+      min-height: 250px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border-radius: 12px;
+      background:
+        radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent-soft) 64%, var(--surface)) 0, var(--surface) 72%);
+    }
+    .visual-stage svg { width: min(100%, 410px); height: auto; max-height: 280px; animation: visual-arrive .42s ease-out both; }
+    .visual-stage .stroke { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 900; stroke-dashoffset: 900; animation: line-draw 1.15s cubic-bezier(.3,.7,.25,1) forwards; }
+    .visual-stage .stroke-muted { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-dasharray: 5 5; stroke-linecap: round; animation: guide-drift 7s linear infinite; }
+    .visual-stage .fill { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; transform-box: fill-box; transform-origin: center; animation: shape-arrive .65s cubic-bezier(.2,.8,.2,1) both; }
+    .visual-stage .face { fill: var(--accent-soft); animation: shape-arrive .65s cubic-bezier(.2,.8,.2,1) both; }
+    .visual-stage .fill-gold { fill: color-mix(in srgb, var(--gold) 28%, transparent); stroke: var(--gold); stroke-width: 2; }
+    .visual-stage .axis { stroke: #b4beb7; stroke-width: 1.4; }
+    .visual-stage .mark { fill: var(--accent); transform-box: fill-box; transform-origin: center; animation: marker-pulse 1.8s ease-in-out infinite alternate; }
+    .visual-stage text { fill: var(--muted); font: 12px "DM Sans", sans-serif; }
+    .visual-stage .label-strong { fill: var(--ink); font: 600 13px "DM Mono", monospace; }
+    @keyframes visual-arrive { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes line-draw { to { stroke-dashoffset: 0; } }
+    @keyframes guide-drift { to { stroke-dashoffset: -40; } }
+    @keyframes shape-arrive { from { opacity: .35; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+    @keyframes marker-pulse { from { transform: scale(.85); opacity: .68; } to { transform: scale(1.25); opacity: 1; } }
+    .visual-caption {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+    .visual-caption::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      flex: 0 0 7px;
+      margin-top: 4px;
+      border-radius: 50%;
+      background: var(--gold);
+    }
+    .below-note {
+      margin-top: 20px;
+      padding: 14px 17px;
+      border-left: 3px solid var(--gold);
+      border-radius: 0 9px 9px 0;
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.6;
+    }
+    .below-note strong { color: var(--ink); }
+
+    .theme-view { display: none; max-width: 850px; margin: 0 auto; }
+    .theme-view.active { display: block; }
+    .calculator-view.hidden { display: none; }
+    .theme-view h2 {
+      margin: 0;
+      font: 800 clamp(32px, 4vw, 48px)/1.08 "Manrope", sans-serif;
+      letter-spacing: -.055em;
+    }
+    .theme-intro { max-width: 560px; margin: 12px 0 28px; color: var(--muted); font-size: 14px; line-height: 1.65; }
+    .theme-card {
+      margin-bottom: 18px;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .theme-card h3 { margin: 0 0 6px; font: 700 16px "Manrope", sans-serif; }
+    .theme-card > p { margin: 0 0 18px; color: var(--muted); font-size: 12px; }
+    .theme-options { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
+    .theme-option {
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--ink);
+      text-align: left;
+    }
+    .theme-option:hover, .theme-option.active { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent); }
+    .swatch {
+      height: 66px;
+      display: block;
+      margin-bottom: 9px;
+      border-radius: 8px;
+      background: var(--swatch);
+      position: relative;
+      overflow: hidden;
+    }
+    .swatch::before {
+      content: "";
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      width: 40%;
+      height: 22px;
+      border-radius: 5px;
+      background: rgba(255,255,255,.75);
+      box-shadow: 35px -12px 0 -7px var(--swatch-accent);
+    }
+    .theme-option strong { display: block; font-size: 11px; }
+    .theme-option small { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; }
+    .custom-color {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface-alt);
+    }
+    .custom-color strong { font-size: 12px; }
+    .custom-color p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+    .color-control { display: flex; align-items: center; gap: 10px; }
+    .color-control input {
+      width: 48px;
+      height: 42px;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--surface);
+      cursor: pointer;
+    }
+    .color-value { min-width: 72px; color: var(--muted); font: 11px "DM Mono", monospace; }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 24px;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 11px;
+    }
+    .back-link:hover { border-color: var(--accent); color: var(--accent); }
+
+    @media (max-width: 950px) {
+      .app { grid-template-columns: 260px minmax(0,1fr); }
+      .sidebar { padding-inline: 16px; }
+      .main { padding-inline: 28px; }
+      .work-grid { grid-template-columns: minmax(280px,.95fr) minmax(270px,1.05fr); gap: 14px; }
+      .panel { padding: 18px; }
+    }
+    @media (max-width: 740px) {
+      .app { display: block; }
+      .sidebar { position: relative; width: 100%; height: auto; max-height: 60vh; padding: 15px 16px 10px; }
+      .brand { margin-bottom: 13px; }
+      .brand-mark { width: 36px; height: 36px; }
+      .theme-link { position: absolute; top: 15px; right: 16px; width: auto; margin: 0; padding: 9px 11px; }
+      .theme-link .arrow { display: none; }
+      .search-wrap { margin-bottom: 13px; }
+      .category-list { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 3px; }
+      .category-chip { flex: 0 0 auto; }
+      .formula-list { max-height: 190px; }
+      .sidebar-bottom { display: none; }
+      .main { padding: 24px 16px 40px; }
+      .topline { margin-bottom: 23px; }
+      .work-grid { grid-template-columns: 1fr; }
+      .visual-stage { min-height: 220px; }
+      .theme-options { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+    @media (max-width: 440px) {
+      .formula-heading { display: block; }
+      .category-tag { display: inline-block; margin-top: 13px; }
+      .equation-card { align-items: flex-start; flex-direction: column; }
+      .equation-hint { max-width: none; text-align: left; }
+      .field-grid { grid-template-columns: 1fr; }
+      .field.wide { grid-column: auto; }
+      .panel { padding: 17px; }
+      .custom-color { align-items: flex-start; flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Formula navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">∑</div>
+        <div>
+          <h1>Mathematico</h1>
+          <p>Math + science, made clear</p>
+        </div>
+      </div>
+
+      <button class="theme-link" id="open-theme" type="button">
+        <span>Appearance & background</span><span class="arrow" aria-hidden="true">↗</span>
+      </button>
+
+      <label class="search-wrap">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="formula-search" type="search" placeholder="Search formulas…" autocomplete="off" aria-label="Search formulas">
+      </label>
+
+      <p class="sidebar-label">Browse by subject</p>
+      <nav class="category-list" id="category-list" aria-label="Formula categories"></nav>
+
+      <p class="sidebar-label">Formula library <span id="visible-count"></span></p>
+      <div class="formula-list" id="formula-list" role="listbox" aria-label="Formulas"></div>
+      <div class="sidebar-bottom">A pocket reference for curious minds.</div>
+    </aside>
+
+    <main class="main">
+      <div class="topline">
+        <div class="breadcrumbs">Library <span aria-hidden="true">/</span> <strong id="breadcrumb-current">Algebra</strong></div>
+        <div class="catalog-count"><span class="status-dot"></span><span id="catalog-total"></span></div>
+      </div>
+
+      <section class="calculator-view" id="calculator-view" aria-live="polite">
+        <div class="workspace">
+          <header class="formula-heading">
+            <div>
+              <p class="eyebrow" id="formula-eyebrow">01 / ALGEBRA</p>
+              <h2 id="formula-title"></h2>
+              <p class="formula-description" id="formula-description"></p>
+            </div>
+            <span class="category-tag" id="category-tag"></span>
+          </header>
+
+          <div class="equation-card">
+            <div>
+              <p class="equation-label">Formula</p>
+              <p class="equation" id="formula-equation"></p>
+            </div>
+            <div class="equation-hint" id="equation-hint">Enter known values to solve the unknown.</div>
+          </div>
+
+          <div class="work-grid">
+            <section class="panel" aria-labelledby="input-title">
+              <div class="panel-head">
+                <div>
+                  <h3 id="input-title">Enter your values</h3>
+                  <p>Fill in each variable, then calculate.</p>
+                </div>
+                <span class="step-number">01</span>
+              </div>
+              <form id="calculator-form" novalidate>
+                <div class="field-grid" id="field-grid"></div>
+                <button class="calculate-button" type="submit"><span aria-hidden="true">↗</span> Calculate answer</button>
+                <p class="message" id="form-message" role="alert"></p>
+                <div class="result-box" id="result-box" aria-live="polite"></div>
+              </form>
+            </section>
+
+            <section class="panel visual-panel" aria-labelledby="visual-title">
+              <div class="panel-head">
+                <div>
+                  <h3 id="visual-title">See the relationship</h3>
+                  <p>A quick visual guide to the variables.</p>
+                </div>
+                <span class="step-number">02</span>
+              </div>
+              <div class="visual-stage" id="visual-stage"></div>
+              <p class="visual-caption" id="visual-caption"></p>
+            </section>
+          </div>
+
+          <div class="below-note" id="formula-note"></div>
+        </div>
+      </section>
+
+      <section class="theme-view" id="theme-view" aria-labelledby="theme-title">
+        <button class="back-link" id="back-to-calculator" type="button"><span aria-hidden="true">←</span> Back to formulas</button>
+        <p class="eyebrow">Personalize your workspace</p>
+        <h2 id="theme-title">Make it feel like yours.</h2>
+        <p class="theme-intro">Choose a color palette or pick a custom page background. Your preference is saved on this device.</p>
+
+        <div class="theme-card">
+          <h3>Color themes</h3>
+          <p>Switch the feel of your formula workspace.</p>
+          <div class="theme-options" id="theme-options"></div>
+        </div>
+
+        <div class="theme-card">
+          <h3>Custom background</h3>
+          <p>Pick any background color and we’ll adjust the surfaces and text for contrast.</p>
+          <div class="custom-color">
+            <div>
+              <strong>Page background</strong>
+              <p>Only changes the main workspace background.</p>
+            </div>
+            <div class="color-control">
+              <input id="background-picker" type="color" value="#f2f1e9" aria-label="Choose page background color">
+              <span class="color-value" id="color-value">#F2F1E9</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const numberField = (key, label, unit = "", wide = false) => ({ key, label, unit, type: "number", wide });
+    const listField = (key, label, unit = "") => ({ key, label, unit, type: "list" });
+    const selectField = (key, label, units, defaultValue = Object.keys(units)[0]) => ({
+      key,
+      label,
+      type: "select",
+      defaultValue,
+      options: Object.entries(units).map(([value, unit]) => ({
+        value,
+        label: `${unit.name} (${unit.symbol})`
+      }))
+    });
+    const output = (label, value, unit = "") => ({ label, value, unit });
+    const positive = (...values) => values.every(value => value > 0);
+    const nonnegative = (...values) => values.every(value => value >= 0);
+    const integer = value => Number.isInteger(value);
+    const degrees = value => value * Math.PI / 180;
+    const factorial = n => {
+      let total = 1;
+      for (let i = 2; i <= n; i++) total *= i;
+      return total;
+    };
+    const define = (id, name, category, equation, fields, solve, visual, description, note = "") => ({
+      id, name, category, equation, fields, solve, visual, description, note
+    });
+    const temperatureUnits = {
+      celsius: {
+        name: "Celsius",
+        symbol: "°C",
+        toBase: value => value,
+        fromBase: value => value
+      },
+      fahrenheit: {
+        name: "Fahrenheit",
+        symbol: "°F",
+        toBase: value => (value - 32) * 5 / 9,
+        fromBase: value => value * 9 / 5 + 32
+      },
+      kelvin: {
+        name: "Kelvin",
+        symbol: "K",
+        toBase: value => value - 273.15,
+        fromBase: value => value + 273.15
+      }
+    };
+    const distanceUnits = {
+      kilometers: {
+        name: "Kilometers",
+        symbol: "km",
+        toBase: value => value * 1000,
+        fromBase: value => value / 1000
+      },
+      miles: {
+        name: "Miles",
+        symbol: "mi",
+        toBase: value => value * 1609.344,
+        fromBase: value => value / 1609.344
+      }
+    };
+
+    const formulas = [
+      define("quadratic", "Quadratic formula", "Algebra", "x = (−b ± √(b² − 4ac)) / 2a",
+        [numberField("a", "Coefficient a"), numberField("b", "Coefficient b"), numberField("c", "Coefficient c")],
+        ({ a, b, c }) => {
+          if (a === 0) throw new Error("Coefficient a cannot be zero for a quadratic equation.");
+          const d = b * b - 4 * a * c;
+          if (d < 0) {
+            const real = -b / (2 * a);
+            const imaginary = Math.sqrt(-d) / (2 * Math.abs(a));
+            return [output("Discriminant", d), output("Root x₁", `${format(real)} + ${format(imaginary)}i`), output("Root x₂", `${format(real)} − ${format(imaginary)}i`)];
+          }
+          return [output("Discriminant", d), output("Root x₁", (-b - Math.sqrt(d)) / (2 * a)), output("Root x₂", (-b + Math.sqrt(d)) / (2 * a))];
+        }, "parabola", "Find the roots of ax² + bx + c = 0. The discriminant tells you how many real roots exist."),
+      define("linear-equation", "Linear equation", "Algebra", "ax + b = c  →  x = (c − b) / a",
+        [numberField("a", "Coefficient a"), numberField("b", "Constant b"), numberField("c", "Right side c")],
+        ({ a, b, c }) => {
+          if (a === 0) throw new Error("Coefficient a must not be zero.");
+          return [output("x", (c - b) / a)];
+        }, "line", "Rearrange a one-step linear equation to isolate x."),
+      define("slope", "Slope between two points", "Algebra", "m = (y₂ − y₁) / (x₂ − x₁)",
+        [numberField("x1", "Point 1 · x₁"), numberField("y1", "Point 1 · y₁"), numberField("x2", "Point 2 · x₂"), numberField("y2", "Point 2 · y₂")],
+        ({ x1, y1, x2, y2 }) => {
+          if (x1 === x2) return [output("Slope m", "Undefined (vertical line)")];
+          return [output("Slope m", (y2 - y1) / (x2 - x1))];
+        }, "line", "Measure how steep a line is by comparing its vertical change to its horizontal change."),
+      define("distance", "Distance between points", "Algebra", "d = √((x₂ − x₁)² + (y₂ − y₁)²)",
+        [numberField("x1", "Point 1 · x₁"), numberField("y1", "Point 1 · y₁"), numberField("x2", "Point 2 · x₂"), numberField("y2", "Point 2 · y₂")],
+        ({ x1, y1, x2, y2 }) => [output("Distance d", Math.hypot(x2 - x1, y2 - y1))],
+        "coordinates", "The straight-line distance between two points on a coordinate plane."),
+      define("midpoint", "Midpoint formula", "Algebra", "M = ((x₁ + x₂)/2, (y₁ + y₂)/2)",
+        [numberField("x1", "Point 1 · x₁"), numberField("y1", "Point 1 · y₁"), numberField("x2", "Point 2 · x₂"), numberField("y2", "Point 2 · y₂")],
+        ({ x1, y1, x2, y2 }) => [output("Midpoint x", (x1 + x2) / 2), output("Midpoint y", (y1 + y2) / 2)],
+        "coordinates", "Find the point exactly halfway between two coordinate pairs."),
+      define("line-equation", "Slope-intercept form", "Algebra", "y = mx + b",
+        [numberField("m", "Slope m"), numberField("x", "Input x"), numberField("b", "Y-intercept b")],
+        ({ m, x, b }) => [output("Output y", m * x + b)],
+        "line", "Evaluate a line from its slope and y-intercept."),
+      define("percent-of", "Percentage of a number", "Algebra", "Part = (percent / 100) × whole",
+        [numberField("percent", "Percent"), numberField("whole", "Whole number")],
+        ({ percent, whole }) => [output("Part", percent / 100 * whole), output("Percent as decimal", percent / 100)],
+        "statistics", "Calculate a percentage of any number."),
+      define("percent-change", "Percent change", "Algebra", "Change % = ((new − old) / old) × 100",
+        [numberField("old", "Original value"), numberField("next", "New value")],
+        ({ old, next }) => {
+          if (old === 0) throw new Error("The original value must not be zero.");
+          const change = (next - old) / old * 100;
+          return [output("Percent change", change, "%"), output("Difference", next - old)];
+        }, "statistics", "Compare an original value with a new one. A negative result means a decrease."),
+      define("simple-interest", "Simple interest", "Algebra", "I = P(r/100)t   ·   A = P + I",
+        [numberField("p", "Principal P", "$"), numberField("r", "Annual rate r", "%"), numberField("t", "Time t", "years")],
+        ({ p, r, t }) => {
+          const interest = p * r / 100 * t;
+          return [output("Interest I", interest, "$"), output("Total amount A", p + interest, "$")];
+        }, "growth", "Interest is calculated only on the original principal."),
+      define("compound-interest", "Compound interest", "Algebra", "A = P(1 + r/(100n))ⁿᵗ",
+        [numberField("p", "Principal P", "$"), numberField("r", "Annual rate r", "%"), numberField("n", "Compounds per year"), numberField("t", "Time t", "years")],
+        ({ p, r, n, t }) => {
+          if (!positive(p, n) || !integer(n) || !nonnegative(r, t)) throw new Error("Use a positive principal and compounding frequency, and nonnegative rate and time.");
+          const amount = p * Math.pow(1 + r / 100 / n, n * t);
+          return [output("Final amount A", amount, "$"), output("Interest earned", amount - p, "$")];
+        }, "growth", "Estimate balance growth when interest compounds at regular intervals."),
+      define("arithmetic-term", "Arithmetic sequence · nth term", "Algebra", "aₙ = a₁ + (n − 1)d",
+        [numberField("first", "First term a₁"), numberField("difference", "Common difference d"), numberField("n", "Term number n")],
+        ({ first, difference, n }) => {
+          if (!positive(n) || !integer(n)) throw new Error("Term number n must be a positive whole number.");
+          return [output(`Term a${n}`, first + (n - 1) * difference)];
+        }, "sequence", "Find any term in a sequence that changes by the same amount each time."),
+      define("geometric-term", "Geometric sequence · nth term", "Algebra", "aₙ = a₁ · rⁿ⁻¹",
+        [numberField("first", "First term a₁"), numberField("ratio", "Common ratio r"), numberField("n", "Term number n")],
+        ({ first, ratio, n }) => {
+          if (!positive(n) || !integer(n)) throw new Error("Term number n must be a positive whole number.");
+          return [output(`Term a${n}`, first * Math.pow(ratio, n - 1))];
+        }, "sequence", "Find a term in a sequence where each value is multiplied by a fixed ratio."),
+      define("arithmetic-sum", "Arithmetic series sum", "Algebra", "Sₙ = n(a₁ + aₙ) / 2",
+        [numberField("first", "First term a₁"), numberField("last", "Last term aₙ"), numberField("n", "Number of terms n")],
+        ({ first, last, n }) => {
+          if (!positive(n) || !integer(n)) throw new Error("Number of terms n must be a positive whole number.");
+          return [output("Sum Sₙ", n * (first + last) / 2)];
+        }, "sequence", "Add all terms in an arithmetic sequence using the first and last term."),
+      define("permutation", "Permutations", "Algebra", "nPᵣ = n! / (n − r)!",
+        [numberField("n", "Total items n"), numberField("r", "Items chosen r")],
+        ({ n, r }) => {
+          if (!integer(n) || !integer(r) || n < 0 || r < 0 || r > n || n > 170) throw new Error("Use whole numbers with 0 ≤ r ≤ n ≤ 170.");
+          return [output("Permutations nPᵣ", factorial(n) / factorial(n - r))];
+        }, "combinatorics", "Count ordered arrangements when the order of chosen items matters."),
+      define("combination", "Combinations", "Algebra", "nCᵣ = n! / (r!(n − r)!)",
+        [numberField("n", "Total items n"), numberField("r", "Items chosen r")],
+        ({ n, r }) => {
+          if (!integer(n) || !integer(r) || n < 0 || r < 0 || r > n || n > 170) throw new Error("Use whole numbers with 0 ≤ r ≤ n ≤ 170.");
+          return [output("Combinations nCᵣ", factorial(n) / (factorial(r) * factorial(n - r)))];
+        }, "combinatorics", "Count selections when order does not matter."),
+
+      define("square", "Square · area & perimeter", "Geometry", "A = s²   ·   P = 4s",
+        [numberField("s", "Side length s", "units")],
+        ({ s }) => {
+          if (!positive(s)) throw new Error("Side length must be greater than zero.");
+          return [output("Area A", s * s, "units²"), output("Perimeter P", 4 * s, "units")];
+        }, "square", "A square has four equal sides and four right angles."),
+      define("rectangle", "Rectangle · area & perimeter", "Geometry", "A = lw   ·   P = 2(l + w)",
+        [numberField("l", "Length l", "units"), numberField("w", "Width w", "units")],
+        ({ l, w }) => {
+          if (!positive(l, w)) throw new Error("Length and width must be greater than zero.");
+          return [output("Area A", l * w, "units²"), output("Perimeter P", 2 * (l + w), "units")];
+        }, "rectangle", "Multiply length by width for area; add all four sides for perimeter."),
+      define("triangle-area", "Triangle · area", "Geometry", "A = ½bh",
+        [numberField("b", "Base b", "units"), numberField("h", "Height h", "units")],
+        ({ b, h }) => {
+          if (!positive(b, h)) throw new Error("Base and height must be greater than zero.");
+          return [output("Area A", b * h / 2, "units²")];
+        }, "triangle", "The height is the perpendicular distance from the base to the opposite vertex."),
+      define("heron", "Heron's formula", "Geometry", "A = √(s(s − a)(s − b)(s − c))",
+        [numberField("a", "Side a", "units"), numberField("b", "Side b", "units"), numberField("c", "Side c", "units")],
+        ({ a, b, c }) => {
+          if (!positive(a, b, c) || a + b <= c || a + c <= b || b + c <= a) throw new Error("These sides must be positive and satisfy the triangle inequality.");
+          const s = (a + b + c) / 2;
+          return [output("Semiperimeter s", s, "units"), output("Area A", Math.sqrt(s * (s - a) * (s - b) * (s - c)), "units²")];
+        }, "triangleSides", "Find a triangle's area from its three side lengths alone."),
+      define("trapezoid", "Trapezoid · area", "Geometry", "A = ½(a + b)h",
+        [numberField("a", "Top base a", "units"), numberField("b", "Bottom base b", "units"), numberField("h", "Height h", "units")],
+        ({ a, b, h }) => {
+          if (!positive(a, b, h)) throw new Error("Both bases and the height must be greater than zero.");
+          return [output("Area A", (a + b) * h / 2, "units²")];
+        }, "trapezoid", "Average the two parallel bases, then multiply by the perpendicular height."),
+      define("parallelogram", "Parallelogram · area", "Geometry", "A = bh",
+        [numberField("b", "Base b", "units"), numberField("h", "Perpendicular height h", "units")],
+        ({ b, h }) => {
+          if (!positive(b, h)) throw new Error("Base and height must be greater than zero.");
+          return [output("Area A", b * h, "units²")];
+        }, "parallelogram", "Area uses the perpendicular height, not the slanted side length."),
+      define("rhombus", "Rhombus · area", "Geometry", "A = d₁d₂ / 2",
+        [numberField("d1", "Diagonal d₁", "units"), numberField("d2", "Diagonal d₂", "units")],
+        ({ d1, d2 }) => {
+          if (!positive(d1, d2)) throw new Error("Both diagonals must be greater than zero.");
+          return [output("Area A", d1 * d2 / 2, "units²")];
+        }, "rhombus", "The diagonals of a rhombus cross at right angles."),
+      define("kite", "Kite · area", "Geometry", "A = d₁d₂ / 2",
+        [numberField("d1", "Diagonal d₁", "units"), numberField("d2", "Diagonal d₂", "units")],
+        ({ d1, d2 }) => {
+          if (!positive(d1, d2)) throw new Error("Both diagonals must be greater than zero.");
+          return [output("Area A", d1 * d2 / 2, "units²")];
+        }, "kite", "Multiply the two perpendicular diagonals and divide by two."),
+      define("circle", "Circle · area & circumference", "Geometry", "A = πr²   ·   C = 2πr",
+        [numberField("r", "Radius r", "units")],
+        ({ r }) => {
+          if (!positive(r)) throw new Error("Radius must be greater than zero.");
+          return [output("Area A", Math.PI * r * r, "units²"), output("Circumference C", 2 * Math.PI * r, "units")];
+        }, "circle", "The radius is the distance from the center to any point on the circle."),
+      define("circle-sector", "Circle · sector & arc", "Geometry", "A = (θ/360)πr²   ·   L = (θ/360)2πr",
+        [numberField("r", "Radius r", "units"), numberField("theta", "Central angle θ", "degrees")],
+        ({ r, theta }) => {
+          if (!positive(r) || !positive(theta) || theta > 360) throw new Error("Use a positive radius and an angle from 0 to 360°.");
+          return [output("Sector area A", theta / 360 * Math.PI * r * r, "units²"), output("Arc length L", theta / 360 * 2 * Math.PI * r, "units")];
+        }, "sector", "A sector is the fraction of a circle enclosed by the central angle."),
+      define("ellipse", "Ellipse · area & perimeter", "Geometry", "A = πab   ·   P ≈ π[3(a+b) − √((3a+b)(a+3b))]",
+        [numberField("a", "Semi-major axis a", "units"), numberField("b", "Semi-minor axis b", "units")],
+        ({ a, b }) => {
+          if (!positive(a, b)) throw new Error("Both semi-axes must be greater than zero.");
+          const p = Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
+          return [output("Area A", Math.PI * a * b, "units²"), output("Perimeter P (approx.)", p, "units")];
+        }, "ellipse", "The perimeter uses Ramanujan's close approximation."),
+      define("regular-polygon", "Regular polygon · area", "Geometry", "A = ns² / (4 tan(π/n))",
+        [numberField("n", "Number of sides n"), numberField("s", "Side length s", "units")],
+        ({ n, s }) => {
+          if (!integer(n) || n < 3 || !positive(s)) throw new Error("Use at least 3 sides and a positive side length.");
+          return [output("Interior angle", (n - 2) * 180 / n, "°"), output("Area A", n * s * s / (4 * Math.tan(Math.PI / n)), "units²")];
+        }, "polygon", "For a regular polygon, every side and interior angle is equal."),
+      define("annulus", "Ring · area", "Geometry", "A = π(R² − r²)",
+        [numberField("R", "Outer radius R", "units"), numberField("r", "Inner radius r", "units")],
+        ({ R, r }) => {
+          if (!positive(R, r) || R <= r) throw new Error("The outer radius must be greater than the positive inner radius.");
+          return [output("Ring area A", Math.PI * (R * R - r * r), "units²")];
+        }, "annulus", "Subtract the area of the inner circle from the area of the outer circle."),
+
+      define("cube", "Cube · volume & surface", "3D Geometry", "V = s³   ·   SA = 6s²",
+        [numberField("s", "Side length s", "units")],
+        ({ s }) => {
+          if (!positive(s)) throw new Error("Side length must be greater than zero.");
+          return [output("Volume V", s ** 3, "units³"), output("Surface area SA", 6 * s * s, "units²")];
+        }, "cube", "A cube has six identical square faces."),
+      define("rectangular-prism", "Rectangular prism", "3D Geometry", "V = lwh   ·   SA = 2(lw + lh + wh)",
+        [numberField("l", "Length l", "units"), numberField("w", "Width w", "units"), numberField("h", "Height h", "units")],
+        ({ l, w, h }) => {
+          if (!positive(l, w, h)) throw new Error("All dimensions must be greater than zero.");
+          return [output("Volume V", l * w * h, "units³"), output("Surface area SA", 2 * (l * w + l * h + w * h), "units²")];
+        }, "cuboid", "Multiply the three dimensions to find volume; sum the six face areas for surface area."),
+      define("cylinder", "Cylinder · volume & surface", "3D Geometry", "V = πr²h   ·   SA = 2πr(r + h)",
+        [numberField("r", "Radius r", "units"), numberField("h", "Height h", "units")],
+        ({ r, h }) => {
+          if (!positive(r, h)) throw new Error("Radius and height must be greater than zero.");
+          return [output("Volume V", Math.PI * r * r * h, "units³"), output("Surface area SA", 2 * Math.PI * r * (r + h), "units²")];
+        }, "cylinder", "A cylinder has two circular ends and one curved side."),
+      define("cone", "Cone · volume & surface", "3D Geometry", "V = ⅓πr²h   ·   SA = πr(r + ℓ)",
+        [numberField("r", "Radius r", "units"), numberField("h", "Vertical height h", "units"), numberField("l", "Slant height ℓ", "units")],
+        ({ r, h, l }) => {
+          if (!positive(r, h, l)) throw new Error("All dimensions must be greater than zero.");
+          return [output("Volume V", Math.PI * r * r * h / 3, "units³"), output("Surface area SA", Math.PI * r * (r + l), "units²")];
+        }, "cone", "Use the vertical height for volume and the slant height for curved surface area."),
+      define("sphere", "Sphere · volume & surface", "3D Geometry", "V = ⁴⁄₃πr³   ·   SA = 4πr²",
+        [numberField("r", "Radius r", "units")],
+        ({ r }) => {
+          if (!positive(r)) throw new Error("Radius must be greater than zero.");
+          return [output("Volume V", 4 / 3 * Math.PI * r ** 3, "units³"), output("Surface area SA", 4 * Math.PI * r * r, "units²")];
+        }, "sphere", "The same radius determines a sphere's volume and surface area."),
+      define("hemisphere", "Hemisphere · volume & surface", "3D Geometry", "V = ⅔πr³   ·   SA = 3πr²",
+        [numberField("r", "Radius r", "units")],
+        ({ r }) => {
+          if (!positive(r)) throw new Error("Radius must be greater than zero.");
+          return [output("Volume V", 2 / 3 * Math.PI * r ** 3, "units³"), output("Total surface area SA", 3 * Math.PI * r * r, "units²")];
+        }, "hemisphere", "Total surface area includes the flat circular base."),
+      define("square-pyramid", "Square pyramid", "3D Geometry", "V = ⅓s²h   ·   SA = s² + 2sℓ",
+        [numberField("s", "Base side s", "units"), numberField("h", "Vertical height h", "units"), numberField("l", "Slant height ℓ", "units")],
+        ({ s, h, l }) => {
+          if (!positive(s, h, l)) throw new Error("All dimensions must be greater than zero.");
+          return [output("Volume V", s * s * h / 3, "units³"), output("Surface area SA", s * s + 2 * s * l, "units²")];
+        }, "pyramid", "This pyramid has a square base and four congruent triangular faces."),
+      define("triangular-prism", "Triangular prism · volume", "3D Geometry", "V = (½bh)L",
+        [numberField("b", "Triangle base b", "units"), numberField("h", "Triangle height h", "units"), numberField("l", "Prism length L", "units")],
+        ({ b, h, l }) => {
+          if (!positive(b, h, l)) throw new Error("All dimensions must be greater than zero.");
+          return [output("Triangle area", b * h / 2, "units²"), output("Volume V", b * h * l / 2, "units³")];
+        }, "prism", "Multiply the triangular cross-section area by the prism length."),
+
+      define("pythagorean", "Pythagorean theorem", "Trigonometry", "a² + b² = c²",
+        [numberField("a", "Leg a", "units"), numberField("b", "Leg b", "units")],
+        ({ a, b }) => {
+          if (!positive(a, b)) throw new Error("Both legs must be greater than zero.");
+          return [output("Hypotenuse c", Math.hypot(a, b), "units")];
+        }, "pythagorean", "In a right triangle, the square of the hypotenuse equals the sum of the squared legs."),
+      define("law-sines", "Law of sines", "Trigonometry", "a / sin(A) = b / sin(B)",
+        [numberField("a", "Known side a", "units"), numberField("A", "Opposite angle A", "°"), numberField("B", "Target angle B", "°")],
+        ({ a, A, B }) => {
+          if (!positive(a, A, B) || A >= 180 || B >= 180 || A + B >= 180 || Math.sin(degrees(A)) === 0) throw new Error("Use positive side and angles that leave a positive third angle in the triangle.");
+          return [output("Side b", a * Math.sin(degrees(B)) / Math.sin(degrees(A)), "units")];
+        }, "triangleAngle", "Relate a triangle's side lengths to the sines of their opposite angles."),
+      define("law-cosines", "Law of cosines", "Trigonometry", "c² = a² + b² − 2ab cos(C)",
+        [numberField("a", "Side a", "units"), numberField("b", "Side b", "units"), numberField("C", "Included angle C", "°")],
+        ({ a, b, C }) => {
+          if (!positive(a, b) || C <= 0 || C >= 180) throw new Error("Use positive sides and an included angle between 0° and 180°.");
+          return [output("Side c", Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(degrees(C))), "units")];
+        }, "triangleAngle", "Find a third side when two sides and their included angle are known."),
+      define("sine-ratio", "Sine · find an angle", "Trigonometry", "sin(θ) = opposite / hypotenuse",
+        [numberField("opposite", "Opposite side", "units"), numberField("hypotenuse", "Hypotenuse", "units")],
+        ({ opposite, hypotenuse }) => {
+          if (!positive(opposite, hypotenuse) || opposite > hypotenuse) throw new Error("Use positive sides with opposite ≤ hypotenuse.");
+          return [output("Angle θ", Math.asin(opposite / hypotenuse) * 180 / Math.PI, "°")];
+        }, "sineRatio", "SOH: sine equals opposite over hypotenuse."),
+      define("cosine-ratio", "Cosine · find an angle", "Trigonometry", "cos(θ) = adjacent / hypotenuse",
+        [numberField("adjacent", "Adjacent side", "units"), numberField("hypotenuse", "Hypotenuse", "units")],
+        ({ adjacent, hypotenuse }) => {
+          if (!positive(adjacent, hypotenuse) || adjacent > hypotenuse) throw new Error("Use positive sides with adjacent ≤ hypotenuse.");
+          return [output("Angle θ", Math.acos(adjacent / hypotenuse) * 180 / Math.PI, "°")];
+        }, "cosineRatio", "CAH: cosine equals adjacent over hypotenuse."),
+      define("tangent-ratio", "Tangent · find an angle", "Trigonometry", "tan(θ) = opposite / adjacent",
+        [numberField("opposite", "Opposite side", "units"), numberField("adjacent", "Adjacent side", "units")],
+        ({ opposite, adjacent }) => {
+          if (!positive(opposite, adjacent)) throw new Error("Both sides must be greater than zero.");
+          return [output("Angle θ", Math.atan(opposite / adjacent) * 180 / Math.PI, "°")];
+        }, "tangentRatio", "TOA: tangent equals opposite over adjacent."),
+      define("degrees-radians", "Degrees to radians", "Trigonometry", "radians = degrees × π / 180",
+        [numberField("degrees", "Angle", "°")],
+        ({ degrees: angle }) => [output("Radians", angle * Math.PI / 180, "rad")],
+        "angle", "Convert an angle from degrees to radians."),
+      define("radians-degrees", "Radians to degrees", "Trigonometry", "degrees = radians × 180 / π",
+        [numberField("radians", "Angle", "rad")],
+        ({ radians }) => [output("Degrees", radians * 180 / Math.PI, "°")],
+        "angle", "Convert an angle from radians to degrees."),
+
+      define("mean", "Mean · average", "Statistics", "x̄ = (Σx) / n",
+        [listField("values", "Values · separate with commas")],
+        ({ values }) => [output("Mean x̄", values.reduce((sum, value) => sum + value, 0) / values.length), output("Count n", values.length)],
+        "statistics", "Add all values and divide by the number of values."),
+      define("median", "Median", "Statistics", "Middle value of sorted data",
+        [listField("values", "Values · separate with commas")],
+        ({ values }) => {
+          const sorted = [...values].sort((a, b) => a - b);
+          const mid = Math.floor(sorted.length / 2);
+          const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+          return [output("Median", median), output("Count n", sorted.length)];
+        }, "statistics", "Sort the values; the median is the center value, or the mean of the two center values."),
+      define("range", "Range", "Statistics", "Range = maximum − minimum",
+        [listField("values", "Values · separate with commas")],
+        ({ values }) => [output("Minimum", Math.min(...values)), output("Maximum", Math.max(...values)), output("Range", Math.max(...values) - Math.min(...values))],
+        "statistics", "The range describes the spread from the smallest to the largest value."),
+      define("population-stddev", "Population standard deviation", "Statistics", "σ = √(Σ(x − μ)² / N)",
+        [listField("values", "Population values · separate with commas")],
+        ({ values }) => {
+          const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+          const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length;
+          return [output("Mean μ", mean), output("Variance σ²", variance), output("Std. deviation σ", Math.sqrt(variance))];
+        }, "statistics", "Use when your data list contains the entire population."),
+      define("sample-stddev", "Sample standard deviation", "Statistics", "s = √(Σ(x − x̄)² / (n − 1))",
+        [listField("values", "Sample values · separate with commas")],
+        ({ values }) => {
+          if (values.length < 2) throw new Error("Enter at least two values for a sample standard deviation.");
+          const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+          const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (values.length - 1);
+          return [output("Sample variance s²", variance), output("Std. deviation s", Math.sqrt(variance))];
+        }, "statistics", "Use n − 1 when your data is a sample from a larger population."),
+      define("weighted-mean", "Weighted mean", "Statistics", "x̄w = Σ(wx) / Σw",
+        [listField("values", "Values · comma separated"), listField("weights", "Weights · comma separated")],
+        ({ values, weights }) => {
+          if (values.length !== weights.length) throw new Error("Enter one weight for each value.");
+          if (!positive(...weights)) throw new Error("Weights must be greater than zero.");
+          const totalWeight = weights.reduce((sum, value) => sum + value, 0);
+          return [output("Weighted mean", values.reduce((sum, value, index) => sum + value * weights[index], 0) / totalWeight), output("Total weight", totalWeight)];
+        }, "statistics", "Each value contributes in proportion to its corresponding weight."),
+      define("z-score", "Z-score", "Statistics", "z = (x − μ) / σ",
+        [numberField("x", "Value x"), numberField("mean", "Mean μ"), numberField("stddev", "Std. deviation σ")],
+        ({ x, mean, stddev }) => {
+          if (!positive(stddev)) throw new Error("Standard deviation must be greater than zero.");
+          return [output("Z-score z", (x - mean) / stddev)];
+        }, "statistics", "A z-score tells you how many standard deviations a value is from the mean."),
+
+      define("speed", "Speed", "Physics", "v = d / t",
+        [numberField("distance", "Distance d", "m"), numberField("time", "Time t", "s")],
+        ({ distance, time }) => {
+          if (!nonnegative(distance) || !positive(time)) throw new Error("Use a nonnegative distance and positive time.");
+          return [output("Speed v", distance / time, "m/s")];
+        }, "motion", "Average speed is total distance divided by elapsed time."),
+      define("acceleration", "Acceleration", "Physics", "a = (v − u) / t",
+        [numberField("initial", "Initial velocity u", "m/s"), numberField("final", "Final velocity v", "m/s"), numberField("time", "Time t", "s")],
+        ({ initial, final, time }) => {
+          if (!positive(time)) throw new Error("Time must be greater than zero.");
+          return [output("Acceleration a", (final - initial) / time, "m/s²")];
+        }, "motion", "The rate at which velocity changes over time."),
+      define("force", "Newton's second law", "Physics", "F = ma",
+        [numberField("m", "Mass m", "kg"), numberField("a", "Acceleration a", "m/s²")],
+        ({ m, a }) => {
+          if (!positive(m)) throw new Error("Mass must be greater than zero.");
+          return [output("Force F", m * a, "N")];
+        }, "force", "Net force is mass multiplied by acceleration."),
+      define("weight", "Weight", "Physics", "W = mg",
+        [numberField("m", "Mass m", "kg"), numberField("g", "Gravity g", "m/s²")],
+        ({ m, g }) => {
+          if (!positive(m, g)) throw new Error("Mass and gravitational acceleration must be greater than zero.");
+          return [output("Weight W", m * g, "N")];
+        }, "force", "Weight is the gravitational force acting on an object's mass."),
+      define("work", "Work", "Physics", "W = Fd",
+        [numberField("F", "Force F", "N"), numberField("d", "Distance d", "m")],
+        ({ F, d }) => [output("Work W", F * d, "J")],
+        "force", "For a constant force acting in the same direction as motion."),
+      define("kinetic-energy", "Kinetic energy", "Physics", "KE = ½mv²",
+        [numberField("m", "Mass m", "kg"), numberField("v", "Velocity v", "m/s")],
+        ({ m, v }) => {
+          if (!positive(m) || !nonnegative(v)) throw new Error("Use a positive mass and nonnegative speed.");
+          return [output("Kinetic energy KE", .5 * m * v * v, "J")];
+        }, "energy", "Energy an object has because of its motion."),
+      define("potential-energy", "Gravitational potential energy", "Physics", "PE = mgh",
+        [numberField("m", "Mass m", "kg"), numberField("g", "Gravity g", "m/s²"), numberField("h", "Height h", "m")],
+        ({ m, g, h }) => {
+          if (!positive(m, g) || !nonnegative(h)) throw new Error("Use positive mass and gravity, and a nonnegative height.");
+          return [output("Potential energy PE", m * g * h, "J")];
+        }, "energy", "Energy stored by an object due to its height above a reference point."),
+      define("power", "Power", "Physics", "P = W / t",
+        [numberField("work", "Work W", "J"), numberField("time", "Time t", "s")],
+        ({ work, time }) => {
+          if (!positive(time)) throw new Error("Time must be greater than zero.");
+          return [output("Power P", work / time, "W")];
+        }, "energy", "Power measures how quickly work is done."),
+      define("density", "Density", "Physics", "ρ = m / V",
+        [numberField("m", "Mass m", "kg"), numberField("V", "Volume V", "m³")],
+        ({ m, V }) => {
+          if (!nonnegative(m) || !positive(V)) throw new Error("Use a nonnegative mass and positive volume.");
+          return [output("Density ρ", m / V, "kg/m³")];
+        }, "density", "Density is mass per unit volume."),
+      define("pressure", "Pressure", "Physics", "P = F / A",
+        [numberField("F", "Force F", "N"), numberField("A", "Area A", "m²")],
+        ({ F, A }) => {
+          if (!nonnegative(F) || !positive(A)) throw new Error("Use a nonnegative force and positive area.");
+          return [output("Pressure P", F / A, "Pa")];
+        }, "force", "Pressure is the force distributed over a surface area."),
+      define("momentum", "Momentum", "Physics", "p = mv",
+        [numberField("m", "Mass m", "kg"), numberField("v", "Velocity v", "m/s")],
+        ({ m, v }) => {
+          if (!positive(m)) throw new Error("Mass must be greater than zero.");
+          return [output("Momentum p", m * v, "kg·m/s")];
+        }, "motion", "Momentum depends on both an object's mass and velocity."),
+      define("ohms-law", "Ohm's law · current", "Physics", "I = V / R",
+        [numberField("V", "Voltage V", "V"), numberField("R", "Resistance R", "Ω")],
+        ({ V, R }) => {
+          if (!positive(R)) throw new Error("Resistance must be greater than zero.");
+          return [output("Current I", V / R, "A")];
+        }, "circuit", "For an ohmic conductor, voltage equals current multiplied by resistance."),
+      define("electric-power", "Electrical power", "Physics", "P = VI",
+        [numberField("V", "Voltage V", "V"), numberField("I", "Current I", "A")],
+        ({ V, I }) => [output("Power P", V * I, "W")],
+        "circuit", "Electrical power is the product of voltage and current."),
+      define("wavelength", "Wavelength", "Physics", "λ = v / f",
+        [numberField("v", "Wave speed v", "m/s"), numberField("f", "Frequency f", "Hz")],
+        ({ v, f }) => {
+          if (!nonnegative(v) || !positive(f)) throw new Error("Use a nonnegative wave speed and positive frequency.");
+          return [output("Wavelength λ", v / f, "m")];
+        }, "wave", "Wavelength is the distance a wave travels during one cycle."),
+      define("period-frequency", "Frequency & period", "Physics", "f = 1 / T",
+        [numberField("T", "Period T", "s")],
+        ({ T }) => {
+          if (!positive(T)) throw new Error("Period must be greater than zero.");
+          return [output("Frequency f", 1 / T, "Hz"), output("Angular frequency ω", 2 * Math.PI / T, "rad/s")];
+        }, "wave", "Frequency counts cycles per second; period is the time for one cycle."),
+      define("universal-gravity", "Universal gravitation", "Physics", "F = Gm₁m₂ / r²",
+        [numberField("m1", "Mass m₁", "kg"), numberField("m2", "Mass m₂", "kg"), numberField("r", "Center distance r", "m")],
+        ({ m1, m2, r }) => {
+          if (!positive(m1, m2, r)) throw new Error("Both masses and the center distance must be greater than zero.");
+          return [output("Gravitational force F", 6.67430e-11 * m1 * m2 / (r * r), "N")];
+        }, "force", "G = 6.67430 × 10⁻¹¹ N·m²/kg²."),
+      define("ideal-gas", "Ideal gas law · volume", "Physics", "V = nRT / P",
+        [numberField("n", "Amount n", "mol"), numberField("T", "Temperature T", "K"), numberField("P", "Pressure P", "Pa")],
+        ({ n, T, P }) => {
+          if (!positive(n, T, P)) throw new Error("Amount, absolute temperature, and pressure must be greater than zero.");
+          return [output("Volume V", n * 8.314462618 * T / P, "m³")];
+        }, "gas", "Uses the ideal gas constant R = 8.314462618 J/(mol·K)."),
+      define("bmi", "Body mass index", "Physics", "BMI = mass / height²",
+        [numberField("mass", "Mass", "kg"), numberField("height", "Height", "m")],
+        ({ mass, height }) => {
+          if (!positive(mass, height)) throw new Error("Mass and height must be greater than zero.");
+          return [output("BMI", mass / (height * height), "kg/m²")];
+        }, "person", "A general screening measure; it is not a diagnosis or a complete measure of health."),
+
+      define("temperature-converter", "Temperature converter", "Conversions", "Convert between °C, °F, and K",
+        [numberField("value", "Temperature", "", true), selectField("from", "From", temperatureUnits), selectField("to", "To", temperatureUnits, "fahrenheit")],
+        ({ value, from, to }) => {
+          const baseValue = temperatureUnits[from].toBase(value);
+          return [output(`${temperatureUnits[from].name} → ${temperatureUnits[to].name}`, temperatureUnits[to].fromBase(baseValue), temperatureUnits[to].symbol)];
+        }, "thermometer", "Choose the source and target temperature units."),
+      define("distance-converter", "Distance converter", "Conversions", "Convert between kilometers and miles",
+        [numberField("value", "Distance", "", true), selectField("from", "From", distanceUnits), selectField("to", "To", distanceUnits, "miles")],
+        ({ value, from, to }) => {
+          const baseValue = distanceUnits[from].toBase(value);
+          return [output(`${distanceUnits[from].name} → ${distanceUnits[to].name}`, distanceUnits[to].fromBase(baseValue), distanceUnits[to].symbol)];
+        }, "motion", "Choose the source and target distance units.")
+    ];
+
+    const latexEquations = {
+      quadratic: String.raw`x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}`,
+      "linear-equation": String.raw`ax+b=c\;\Longrightarrow\;x=\frac{c-b}{a}`,
+      slope: String.raw`m=\frac{y_2-y_1}{x_2-x_1}`,
+      distance: String.raw`d=\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}`,
+      midpoint: String.raw`M=\left(\frac{x_1+x_2}{2},\frac{y_1+y_2}{2}\right)`,
+      "line-equation": String.raw`y=mx+b`,
+      "percent-of": String.raw`\text{Part}=\frac{\text{percent}}{100}\cdot\text{whole}`,
+      "percent-change": String.raw`\text{Change }\%=\frac{\text{new}-\text{old}}{\text{old}}\times100`,
+      "simple-interest": String.raw`I=P\left(\frac{r}{100}\right)t\qquad A=P+I`,
+      "compound-interest": String.raw`A=P\left(1+\frac{r}{100n}\right)^{nt}`,
+      "arithmetic-term": String.raw`a_n=a_1+(n-1)d`,
+      "geometric-term": String.raw`a_n=a_1r^{n-1}`,
+      "arithmetic-sum": String.raw`S_n=\frac{n(a_1+a_n)}{2}`,
+      permutation: String.raw`{}_nP_r=\frac{n!}{(n-r)!}`,
+      combination: String.raw`{}_nC_r=\binom{n}{r}=\frac{n!}{r!(n-r)!}`,
+      square: String.raw`A=s^2\qquad P=4s`,
+      rectangle: String.raw`A=lw\qquad P=2(l+w)`,
+      "triangle-area": String.raw`A=\frac{1}{2}bh`,
+      heron: String.raw`A=\sqrt{s(s-a)(s-b)(s-c)}`,
+      trapezoid: String.raw`A=\frac{1}{2}(a+b)h`,
+      parallelogram: String.raw`A=bh`,
+      rhombus: String.raw`A=\frac{d_1d_2}{2}`,
+      kite: String.raw`A=\frac{d_1d_2}{2}`,
+      circle: String.raw`A=\pi r^2\qquad C=2\pi r`,
+      "circle-sector": String.raw`A=\frac{\theta}{360}\pi r^2\qquad L=\frac{\theta}{360}2\pi r`,
+      ellipse: String.raw`A=\pi ab\qquad P\approx\pi\left[3(a+b)-\sqrt{(3a+b)(a+3b)}\right]`,
+      "regular-polygon": String.raw`A=\frac{ns^2}{4\tan(\pi/n)}`,
+      annulus: String.raw`A=\pi(R^2-r^2)`,
+      cube: String.raw`V=s^3\qquad SA=6s^2`,
+      "rectangular-prism": String.raw`V=lwh\qquad SA=2(lw+lh+wh)`,
+      cylinder: String.raw`V=\pi r^2h\qquad SA=2\pi r(r+h)`,
+      cone: String.raw`V=\frac{1}{3}\pi r^2h\qquad SA=\pi r(r+\ell)`,
+      sphere: String.raw`V=\frac{4}{3}\pi r^3\qquad SA=4\pi r^2`,
+      hemisphere: String.raw`V=\frac{2}{3}\pi r^3\qquad SA=3\pi r^2`,
+      "square-pyramid": String.raw`V=\frac{1}{3}s^2h\qquad SA=s^2+2s\ell`,
+      "triangular-prism": String.raw`V=\frac{1}{2}bhL`,
+      pythagorean: String.raw`a^2+b^2=c^2`,
+      "law-sines": String.raw`\frac{a}{\sin A}=\frac{b}{\sin B}`,
+      "law-cosines": String.raw`c^2=a^2+b^2-2ab\cos C`,
+      "sine-ratio": String.raw`\sin\theta=\frac{\text{opposite}}{\text{hypotenuse}}`,
+      "cosine-ratio": String.raw`\cos\theta=\frac{\text{adjacent}}{\text{hypotenuse}}`,
+      "tangent-ratio": String.raw`\tan\theta=\frac{\text{opposite}}{\text{adjacent}}`,
+      "degrees-radians": String.raw`\text{radians}=\text{degrees}\cdot\frac{\pi}{180}`,
+      "radians-degrees": String.raw`\text{degrees}=\text{radians}\cdot\frac{180}{\pi}`,
+      mean: String.raw`\bar{x}=\frac{\sum_{i=1}^{n}x_i}{n}`,
+      median: String.raw`\text{Middle value of sorted data}`,
+      range: String.raw`\text{Range}=\max(x_i)-\min(x_i)`,
+      "population-stddev": String.raw`\sigma=\sqrt{\frac{\sum_{i=1}^{N}(x_i-\mu)^2}{N}}`,
+      "sample-stddev": String.raw`s=\sqrt{\frac{\sum_{i=1}^{n}(x_i-\bar{x})^2}{n-1}}`,
+      "weighted-mean": String.raw`\bar{x}_w=\frac{\sum_{i=1}^{n}w_ix_i}{\sum_{i=1}^{n}w_i}`,
+      "z-score": String.raw`z=\frac{x-\mu}{\sigma}`,
+      speed: String.raw`v=\frac{d}{t}`,
+      acceleration: String.raw`a=\frac{v-u}{t}`,
+      force: String.raw`F=ma`,
+      weight: String.raw`W=mg`,
+      work: String.raw`W=Fd`,
+      "kinetic-energy": String.raw`KE=\frac{1}{2}mv^2`,
+      "potential-energy": String.raw`PE=mgh`,
+      power: String.raw`P=\frac{W}{t}`,
+      density: String.raw`\rho=\frac{m}{V}`,
+      pressure: String.raw`P=\frac{F}{A}`,
+      momentum: String.raw`p=mv`,
+      "ohms-law": String.raw`I=\frac{V}{R}`,
+      "electric-power": String.raw`P=VI`,
+      wavelength: String.raw`\lambda=\frac{v}{f}`,
+      "period-frequency": String.raw`f=\frac{1}{T}\qquad \omega=\frac{2\pi}{T}`,
+      "universal-gravity": String.raw`F=\frac{Gm_1m_2}{r^2}`,
+      "ideal-gas": String.raw`V=\frac{nRT}{P}`,
+      bmi: String.raw`\mathrm{BMI}=\frac{\text{mass}}{\text{height}^2}`,
+      "temperature-converter": String.raw`\text{target temperature}=\operatorname{convert}(\text{source temperature})`,
+      "distance-converter": String.raw`\text{target distance}=\operatorname{convert}(\text{source distance})`
+    };
+
+    const visuals = {
+      parabola: `<svg viewBox="0 0 360 245" role="img" aria-label="Parabola crossing the x-axis at two roots"><path class="axis" d="M34 198H330M82 220V22"/><path class="stroke-muted" d="M126 198V28M238 198V28"/><path class="stroke" d="M42 60Q182 388.571 322 60"/><circle class="mark" cx="126" cy="198" r="5"/><circle class="mark" cx="238" cy="198" r="5"/><text x="311" y="215">x</text><text x="68" y="31">y</text><text class="label-strong" x="132" y="190">x₁</text><text class="label-strong" x="244" y="190">x₂</text><text x="179" y="218">x-intercepts</text></svg>`,
+      line: `<svg viewBox="0 0 360 245" role="img" aria-label="Line crossing two points"><path class="axis" d="M40 204H326M75 224V24"/><path class="stroke" d="M92 186L295 55"/><circle class="mark" cx="128" cy="163" r="6"/><circle class="mark" cx="250" cy="84" r="6"/><path class="stroke-muted" d="M128 163V204M250 84V204"/><text class="label-strong" x="111" y="153">(x₁,y₁)</text><text class="label-strong" x="251" y="74">(x₂,y₂)</text><text x="304" y="222">x</text><text x="58" y="34">y</text></svg>`,
+      coordinates: `<svg viewBox="0 0 360 245" role="img" aria-label="Two points on a coordinate plane"><path class="axis" d="M35 190H330M84 220V25"/><path class="stroke-muted" d="M128 155L260 75"/><circle class="mark" cx="128" cy="155" r="7"/><circle class="mark" cx="260" cy="75" r="7"/><text class="label-strong" x="98" y="178">P₁</text><text class="label-strong" x="270" y="72">P₂</text><text x="307" y="208">x</text><text x="65" y="37">y</text><text x="181" y="122">d</text></svg>`,
+      square: `<svg viewBox="0 0 360 245" role="img" aria-label="Square with equal sides"><rect class="fill" x="92" y="39" width="172" height="172" rx="3"/><path class="stroke-muted" d="M92 224H264"/><text class="label-strong" x="170" y="232">s</text><text class="label-strong" x="271" y="130">s</text><path class="stroke" d="M92 62h20v-20"/></svg>`,
+      rectangle: `<svg viewBox="0 0 360 245" role="img" aria-label="Rectangle with length and width"><rect class="fill" x="54" y="63" width="252" height="132" rx="3"/><path class="stroke-muted" d="M54 215H306"/><text class="label-strong" x="171" y="231">length l</text><text class="label-strong" x="310" y="132">width w</text><path class="stroke" d="M54 84h20V64"/></svg>`,
+      triangle: `<svg viewBox="0 0 360 245" role="img" aria-label="Triangle with base and height"><path class="fill" d="M52 201L177 38L308 201Z"/><path class="stroke-muted" d="M177 38V201"/><path class="stroke" d="M166 201v-11h11"/><text class="label-strong" x="169" y="224">base b</text><text class="label-strong" x="187" y="127">height h</text><text class="label-strong" x="89" y="189">a</text><text class="label-strong" x="240" y="188">c</text></svg>`,
+      triangleSides: `<svg viewBox="0 0 360 245" role="img" aria-label="Triangle with side lengths a, b, and c"><path class="fill" d="M58 198L160 45L306 198Z"/><text class="label-strong" x="101" y="111">a</text><text class="label-strong" x="226" y="111">b</text><text class="label-strong" x="177" y="221">c</text></svg>`,
+      trapezoid: `<svg viewBox="0 0 360 245" role="img" aria-label="Trapezoid with parallel bases and perpendicular height"><path class="fill" d="M105 48H255L310 198H50Z"/><path class="stroke-muted" d="M105 48V198"/><text class="label-strong" x="128" y="143">h</text><text class="label-strong" x="173" y="38">a</text><text class="label-strong" x="171" y="222">b</text></svg>`,
+      parallelogram: `<svg viewBox="0 0 360 245" role="img" aria-label="Parallelogram with perpendicular height"><path class="fill" d="M96 54H300L250 195H46Z"/><path class="stroke-muted" d="M96 54V195"/><path class="stroke" d="M96 176h19v19"/><text class="label-strong" x="161" y="220">base b</text><text class="label-strong" x="103" y="132">h</text></svg>`,
+      rhombus: `<svg viewBox="0 0 360 245" role="img" aria-label="Rhombus with diagonals"><path class="fill" d="M180 31L315 122L180 213L45 122Z"/><path class="stroke-muted" d="M45 122H315M180 31V213"/><text class="label-strong" x="186" y="79">d₁</text><text class="label-strong" x="111" y="115">d₂</text></svg>`,
+      kite: `<svg viewBox="0 0 360 245" role="img" aria-label="Kite with perpendicular diagonals"><path class="fill" d="M180 28L278 110L180 226L82 110Z"/><path class="stroke-muted" d="M82 110H278M180 28V226"/><text class="label-strong" x="188" y="68">d₁</text><text class="label-strong" x="132" y="102">d₂</text></svg>`,
+      circle: `<svg viewBox="0 0 360 245" role="img" aria-label="Circle and radius"><circle class="fill" cx="177" cy="122" r="83"/><path class="stroke" d="M177 122H260"/><circle class="mark" cx="177" cy="122" r="4"/><text class="label-strong" x="211" y="111">r</text><text x="162" y="226">circumference C</text></svg>`,
+      sector: `<svg viewBox="0 0 360 245" role="img" aria-label="Circle sector and central angle"><path class="fill" d="M178 125L178 39A86 86 0 0 1 257 91Z"/><circle class="stroke" cx="178" cy="125" r="86"/><path class="stroke" d="M178 125L178 39M178 125L257 91"/><path class="stroke-muted" d="M194 124A16 16 0 0 0 192 114"/><text class="label-strong" x="200" y="108">θ</text><text class="label-strong" x="184" y="79">r</text></svg>`,
+      ellipse: `<svg viewBox="0 0 360 245" role="img" aria-label="Ellipse with semi-major and semi-minor axes"><ellipse class="fill" cx="180" cy="122" rx="125" ry="68"/><path class="stroke-muted" d="M55 122H305M180 54V190"/><circle class="mark" cx="180" cy="122" r="4"/><text class="label-strong" x="243" y="112">a</text><text class="label-strong" x="185" y="83">b</text></svg>`,
+      polygon: `<svg viewBox="0 0 360 245" role="img" aria-label="Regular heptagon with seven equal sides"><path class="fill" d="M180 28L253.5 63.4L271.6 142.9L220.8 206.7L139.2 206.7L88.4 142.9L106.5 63.4Z"/><circle class="mark" cx="180" cy="122" r="4"/><path class="stroke-muted" d="M180 122V28"/><text class="label-strong" x="245" y="110">s</text><text x="190" y="96">n = 7</text></svg>`,
+      annulus: `<svg viewBox="0 0 360 245" role="img" aria-label="Ring area between two circles"><circle class="fill" cx="180" cy="122" r="91"/><circle cx="180" cy="122" r="48" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.5"/><path class="stroke" d="M180 122H271M180 122H228"/><text class="label-strong" x="226" y="111">R</text><text class="label-strong" x="201" y="139">r</text></svg>`,
+      combinatorics: `<svg viewBox="0 0 360 245" role="img" aria-label="Ways to choose items"><circle class="fill" cx="94" cy="96" r="25"/><circle class="fill" cx="180" cy="96" r="25"/><circle class="fill" cx="266" cy="96" r="25"/><text class="label-strong" x="87" y="101">A</text><text class="label-strong" x="173" y="101">B</text><text class="label-strong" x="259" y="101">C</text><path class="stroke" d="M92 151Q180 215 268 151"/><text x="104" y="221">order matters? arrangements</text></svg>`,
+      sequence: `<svg viewBox="0 0 360 245" role="img" aria-label="Number sequence plotted as points"><path class="axis" d="M48 193H322M48 193V38"/><path class="stroke" d="M66 166L115 145L164 124L213 103L262 82L310 61"/><circle class="mark" cx="66" cy="166" r="5"/><circle class="mark" cx="115" cy="145" r="5"/><circle class="mark" cx="164" cy="124" r="5"/><circle class="mark" cx="213" cy="103" r="5"/><circle class="mark" cx="262" cy="82" r="5"/><circle class="mark" cx="310" cy="61" r="5"/><text x="161" y="221">term n</text><text class="label-strong" x="81" y="153">d</text></svg>`,
+      statistics: `<svg viewBox="0 0 360 245" role="img" aria-label="Values shown on a number line"><path class="axis" d="M44 173H318"/><path class="stroke-muted" d="M72 173V76M119 173V112M166 173V56M213 173V95M260 173V67M307 173V126"/><circle class="mark" cx="72" cy="76" r="6"/><circle class="mark" cx="119" cy="112" r="6"/><circle class="mark" cx="166" cy="56" r="6"/><circle class="mark" cx="213" cy="95" r="6"/><circle class="mark" cx="260" cy="67" r="6"/><circle class="mark" cx="307" cy="126" r="6"/><path class="stroke" d="M72 203H307M72 198v10M307 198v10"/><text class="label-strong" x="166" y="224">spread of values</text></svg>`,
+      growth: `<svg viewBox="0 0 360 245" role="img" aria-label="Balance growing over time"><path class="axis" d="M45 199H320M50 205V35"/><path class="stroke" d="M59 183C112 170 150 148 188 117S254 67 310 47"/><path class="stroke-muted" d="M60 179H308"/><circle class="mark" cx="310" cy="47" r="6"/><text class="label-strong" x="254" y="37">A</text><text x="167" y="224">time</text><text x="29" y="43">value</text></svg>`,
+      pythagorean: `<svg viewBox="0 0 360 245" role="img" aria-label="Right triangle with squares on each side"><path class="fill" d="M105 100L175 170L245 100L175 30Z"/><path class="fill" d="M105 170V100H35V170Z"/><path class="fill" d="M105 170H175V240H105Z"/><path class="fill" d="M105 170H175L105 100Z"/><path class="stroke" d="M105 154H121V170H105"/><text class="label-strong" x="126" y="215">a²</text><text class="label-strong" x="56" y="142">b²</text><text class="label-strong" x="174" y="94">c²</text></svg>`,
+      triangleAngle: `<svg viewBox="0 0 360 245" role="img" aria-label="Triangle with each side labeled opposite its matching angle"><path class="fill" d="M52 198L160 43L308 198Z"/><text class="label-strong" x="177" y="224">c</text><text class="label-strong" x="241" y="115">a</text><text class="label-strong" x="72" y="121">b</text><text x="50" y="190">A</text><text x="296" y="190">B</text><text x="157" y="72">C</text></svg>`,
+      sineRatio: `<svg viewBox="0 0 360 245" role="img" aria-label="SOH diagram: sine equals opposite over hypotenuse"><path class="face" d="M66 178H202L66 74Z"/><path class="stroke-muted" d="M66 178H202"/><path class="stroke" d="M66 178V74M66 74L202 178M66 162H82V178"/><path class="fill-gold" d="M182 178A20 20 0 0 1 186 166L202 178Z"/><text class="label-strong" x="46" y="130">O</text><text class="label-strong" x="126" y="198">A</text><text class="label-strong" x="130" y="105">H</text><text class="label-strong" x="173" y="165">θ</text><text class="label-strong" x="226" y="91">SOH</text><text x="226" y="120">sin θ = O / H</text><text x="226" y="149">O = opposite</text><text x="226" y="169">H = hypotenuse</text></svg>`,
+      cosineRatio: `<svg viewBox="0 0 360 245" role="img" aria-label="CAH diagram: cosine equals adjacent over hypotenuse"><path class="face" d="M66 178H202L66 74Z"/><path class="stroke-muted" d="M66 178V74"/><path class="stroke" d="M66 178H202M66 74L202 178M66 162H82V178"/><path class="fill-gold" d="M182 178A20 20 0 0 1 186 166L202 178Z"/><text class="label-strong" x="46" y="130">O</text><text class="label-strong" x="126" y="198">A</text><text class="label-strong" x="130" y="105">H</text><text class="label-strong" x="173" y="165">θ</text><text class="label-strong" x="226" y="91">CAH</text><text x="226" y="120">cos θ = A / H</text><text x="226" y="149">A = adjacent</text><text x="226" y="169">H = hypotenuse</text></svg>`,
+      tangentRatio: `<svg viewBox="0 0 360 245" role="img" aria-label="TOA diagram: tangent equals opposite over adjacent"><path class="face" d="M66 178H202L66 74Z"/><path class="stroke-muted" d="M66 74L202 178"/><path class="stroke" d="M66 178V74M66 178H202M66 162H82V178"/><path class="fill-gold" d="M182 178A20 20 0 0 1 186 166L202 178Z"/><text class="label-strong" x="46" y="130">O</text><text class="label-strong" x="126" y="198">A</text><text class="label-strong" x="130" y="105">H</text><text class="label-strong" x="173" y="165">θ</text><text class="label-strong" x="226" y="91">TOA</text><text x="226" y="120">tan θ = O / A</text><text x="226" y="149">O = opposite</text><text x="226" y="169">A = adjacent</text></svg>`,
+      angle: `<svg viewBox="0 0 360 245" role="img" aria-label="Angle measured on a circle"><circle class="stroke-muted" cx="180" cy="122" r="82"/><path class="stroke" d="M180 122H275M180 122L236 61"/><path class="fill-gold" d="M215 122A35 35 0 0 0 204 98L180 122Z"/><circle class="mark" cx="180" cy="122" r="4"/><text class="label-strong" x="204" y="116">θ</text><text x="115" y="222">one full turn = 360° = 2π rad</text></svg>`,
+      cube: `<svg viewBox="0 0 360 245" role="img" aria-label="Cube in perspective"><path class="fill" d="M86 82L183 37L280 82L183 128Z"/><path class="fill" d="M86 82V178L183 224V128Z"/><path class="fill" d="M183 128V224L280 178V82Z"/><text class="label-strong" x="130" y="54">s</text><text class="label-strong" x="69" y="134">s</text></svg>`,
+      cuboid: `<svg viewBox="0 0 360 245" role="img" aria-label="Rectangular prism"><path class="fill" d="M72 85L177 41L293 75L188 119Z"/><path class="fill" d="M72 85V174L188 210V119Z"/><path class="fill" d="M188 119V210L293 174V75Z"/><text class="label-strong" x="122" y="58">l</text><text class="label-strong" x="60" y="132">h</text><text class="label-strong" x="235" y="202">w</text></svg>`,
+      cylinder: `<svg viewBox="0 0 360 245" role="img" aria-label="Cylinder with radius and height"><ellipse class="fill" cx="180" cy="65" rx="84" ry="28"/><path class="stroke" d="M96 65V181M264 65V181"/><path class="fill" d="M96 181A84 28 0 0 0 264 181A84 28 0 0 0 96 181Z"/><path class="stroke-muted" d="M96 181A84 28 0 0 1 264 181"/><path class="stroke" d="M180 65H264"/><text class="label-strong" x="217" y="58">r</text><text class="label-strong" x="275" y="130">h</text></svg>`,
+      cone: `<svg viewBox="0 0 360 245" role="img" aria-label="Cone with radius and height"><path class="fill" d="M180 35L83 193A97 30 0 0 0 277 193Z"/><path class="stroke-muted" d="M180 35V193"/><path class="stroke" d="M180 193H277"/><ellipse class="stroke" cx="180" cy="193" rx="97" ry="30"/><text class="label-strong" x="207" y="187">r</text><text class="label-strong" x="186" y="119">h</text></svg>`,
+      sphere: `<svg viewBox="0 0 360 245" role="img" aria-label="Sphere with radius"><circle class="fill" cx="180" cy="122" r="88"/><ellipse class="stroke-muted" cx="180" cy="122" rx="88" ry="30"/><path class="stroke" d="M180 122H268"/><circle class="mark" cx="180" cy="122" r="4"/><text class="label-strong" x="221" y="112">r</text></svg>`,
+      hemisphere: `<svg viewBox="0 0 360 245" role="img" aria-label="Hemisphere with a shaded flat circular base"><path class="fill" d="M70 164C70 104 119 58 180 58S290 104 290 164Z"/><path class="face" d="M70 164C108 204 252 204 290 164Z"/><path class="stroke-muted" d="M70 164C108 124 252 124 290 164"/><path class="stroke" d="M70 164C108 204 252 204 290 164M180 164H290"/><circle class="mark" cx="180" cy="164" r="4"/><text class="label-strong" x="225" y="153">r</text></svg>`,
+      pyramid: `<svg viewBox="0 0 360 245" role="img" aria-label="Square pyramid with a square base and vertical height"><path class="face" d="M180 32L70 160L200 190Z"/><path class="face" d="M180 32L290 150L200 190Z"/><path class="stroke" d="M180 32L70 160L200 190L290 150L180 32M180 32L200 190"/><path class="stroke-muted" d="M70 160L160 120L290 150M180 32L160 120M180 32V155"/><text class="label-strong" x="187" y="124">h</text><text class="label-strong" x="117" y="179">s</text></svg>`,
+      prism: `<svg viewBox="0 0 360 245" role="img" aria-label="Triangular prism"><path class="fill" d="M66 177L121 71L177 177Z"/><path class="fill" d="M183 199L238 93L294 199Z"/><path class="stroke" d="M66 177L183 199M121 71L238 93M177 177L294 199"/><text class="label-strong" x="115" y="194">b</text><text class="label-strong" x="125" y="130">h</text><text class="label-strong" x="221" y="214">L</text></svg>`,
+      force: `<svg viewBox="0 0 360 245" role="img" aria-label="Force acting on an object"><rect class="fill" x="126" y="91" width="105" height="85" rx="12"/><path class="stroke" d="M46 135H119M231 135H312"/><path class="stroke" d="M105 121L119 135L105 149M298 121L312 135L298 149"/><text class="label-strong" x="166" y="140">object</text><text x="52" y="119">F₁</text><text x="280" y="119">F₂</text></svg>`,
+      motion: `<svg viewBox="0 0 360 245" role="img" aria-label="Object traveling a distance over time"><path class="axis" d="M42 183H320"/><path class="stroke" d="M55 155H297"/><path class="stroke" d="M282 140L298 155L282 170"/><circle class="fill" cx="99" cy="143" r="21"/><circle class="fill" cx="231" cy="143" r="21"/><path class="stroke-muted" d="M99 164V183M231 164V183"/><text class="label-strong" x="153" y="137">distance d</text><text x="154" y="213">time t</text></svg>`,
+      energy: `<svg viewBox="0 0 360 245" role="img" aria-label="Energy transferred by an object"><path class="stroke-muted" d="M68 203H294"/><path class="fill" d="M145 195L198 85L252 195Z"/><path class="stroke" d="M198 85V39M186 53L198 39L210 53"/><text class="label-strong" x="171" y="221">energy</text><text x="213" y="56">motion</text></svg>`,
+      density: `<svg viewBox="0 0 360 245" role="img" aria-label="Mass in a measured volume"><path class="fill" d="M99 58H261V197H99Z"/><path class="stroke-muted" d="M99 104H261"/><circle class="mark" cx="137" cy="84" r="8"/><circle class="mark" cx="180" cy="82" r="8"/><circle class="mark" cx="222" cy="84" r="8"/><circle class="mark" cx="137" cy="129" r="8"/><circle class="mark" cx="180" cy="129" r="8"/><circle class="mark" cx="222" cy="129" r="8"/><text class="label-strong" x="166" y="224">volume V</text><text x="274" y="89">mass m</text></svg>`,
+      circuit: `<svg viewBox="0 0 360 245" role="img" aria-label="Simple electric circuit"><path class="stroke" d="M97 67H260V184H97ZM97 67V105M97 147V184"/><path class="stroke" d="M81 105H113M88 147H106"/><path class="fill" d="M170 67V48L183 58L196 48V67"/><rect class="fill" x="151" y="184" width="53" height="20" rx="4"/><text class="label-strong" x="169" y="199">R</text><text x="115" y="52">V</text><path class="stroke" d="M225 114V145M217 136L225 145L233 136"/><text class="label-strong" x="239" y="133">I</text></svg>`,
+      wave: `<svg viewBox="0 0 360 245" role="img" aria-label="Wave showing wavelength"><path class="axis" d="M35 125H327"/><path class="stroke" d="M42 125C66 43 90 43 114 125S162 207 186 125S234 43 258 125S306 207 330 125"/><path class="stroke-muted" d="M42 59H186M42 52V66M186 52V66"/><text class="label-strong" x="105" y="48">λ</text><text x="218" y="226">distance</text></svg>`,
+      gas: `<svg viewBox="0 0 360 245" role="img" aria-label="Gas particles in a container"><path class="stroke" d="M103 54V193H257V54M91 54H269"/><circle class="mark" cx="137" cy="91" r="7"/><circle class="mark" cx="209" cy="80" r="7"/><circle class="mark" cx="181" cy="132" r="7"/><circle class="mark" cx="226" cy="164" r="7"/><circle class="mark" cx="139" cy="159" r="7"/><text class="label-strong" x="143" y="221">pressure · volume · temperature</text></svg>`,
+      person: `<svg viewBox="0 0 360 245" role="img" aria-label="Height and mass measurements"><circle class="fill" cx="180" cy="59" r="26"/><path class="fill" d="M146 94Q180 78 214 94L230 180H130Z"/><path class="stroke" d="M115 57V194M108 67H122M108 184H122"/><path class="stroke" d="M246 93V177"/><path class="stroke" d="M238 103L246 93L254 103M238 167L246 177L254 167"/><text class="label-strong" x="87" y="132">height</text><text class="label-strong" x="256" y="138">mass</text></svg>`,
+      thermometer: `<svg viewBox="0 0 360 245" role="img" aria-label="Temperature scale"><rect class="stroke" x="160" y="38" width="40" height="139" rx="20"/><circle class="fill" cx="180" cy="184" r="31"/><path class="stroke" d="M180 75V180"/><path class="stroke" d="M209 76H228M209 105H221M209 134H228"/><text class="label-strong" x="236" y="83">°</text><text x="87" y="221">temperature scale</text></svg>`
+    };
+
+    const visualCaptions = {
+      parabola: "The x-intercepts are the roots; the discriminant predicts whether they are real.",
+      line: "A line's slope is its rise divided by its run.",
+      coordinates: "The dashed horizontal and vertical differences form a right triangle.",
+      square: "All four sides have length s.",
+      rectangle: "Opposite sides are equal; area is length times width.",
+      triangle: "The height meets the base at a right angle.",
+      trapezoid: "The two bases are parallel; h is the perpendicular distance between them.",
+      parallelogram: "The slanted side is not the height—the height is perpendicular to the base.",
+      rhombus: "The diagonals divide the rhombus into four right triangles.",
+      circle: "r is the radius; C traces the complete outer edge.",
+      sector: "The angle θ determines what fraction of the full circle is included.",
+      ellipse: "a and b are the semi-axes measured from the center.",
+      polygon: "The diagram shows a regular heptagon; the formula works for any n ≥ 3.",
+      annulus: "The ring is the area inside R but outside r.",
+      combinatorics: "Permutations care about order; combinations do not.",
+      sequence: "Equal spacing in a sequence creates a straight-line pattern.",
+      statistics: "The distance between the smallest and largest observations is the range.",
+      growth: "Compounding makes the balance grow faster as interest accumulates.",
+      pythagorean: "The areas of the two leg squares add up to the area of the hypotenuse square.",
+      sineRatio: "SOH: sine = opposite ÷ hypotenuse.",
+      cosineRatio: "CAH: cosine = adjacent ÷ hypotenuse.",
+      tangentRatio: "TOA: tangent = opposite ÷ adjacent.",
+      triangleAngle: "A side is paired with the angle directly opposite it.",
+      triangleSides: "Heron's formula uses all three side lengths; no height is needed.",
+      kite: "The diagonals are perpendicular; one diagonal bisects the other.",
+      angle: "A complete turn is 360 degrees, or 2π radians.",
+      cube: "Six equal square faces enclose the cube.",
+      cuboid: "The three edge lengths determine its volume and surface area.",
+      cylinder: "The circular base area is extended through height h.",
+      cone: "The dashed line is vertical height; the slanted edge is ℓ.",
+      sphere: "Every point on the surface is the same distance r from the center.",
+      hemisphere: "A hemisphere is half a sphere, with a flat circular base.",
+      pyramid: "The vertical height and slant height are different measurements.",
+      prism: "Volume is the area of the triangular end multiplied by length L.",
+      force: "Forces are vectors; direction matters when combining them.",
+      motion: "Average speed compares the distance traveled with elapsed time.",
+      energy: "Work and energy are measured in joules.",
+      density: "Density compares an object's mass with the space it occupies.",
+      circuit: "Voltage, current, and resistance are linked by Ohm's law.",
+      wave: "Wavelength λ is the distance between repeating points on a wave.",
+      gas: "The ideal gas equation connects pressure, volume, amount, and temperature.",
+      person: "BMI uses mass divided by height squared; it is only a general screening tool.",
+      thermometer: "The same temperature can be expressed on different scales."
+    };
+
+    const categoryMarks = {
+      Algebra: "x²", Geometry: "△", "3D Geometry": "◈", Trigonometry: "θ",
+      Statistics: "μ", Physics: "F", Conversions: "↔"
+    };
+    const categories = ["All", ...new Set(formulas.map(formula => formula.category))];
+    let activeCategory = "All";
+    let activeFormulaId = "quadratic";
+
+    const categoryList = document.getElementById("category-list");
+    const formulaList = document.getElementById("formula-list");
+    const searchInput = document.getElementById("formula-search");
+    const fieldGrid = document.getElementById("field-grid");
+    const form = document.getElementById("calculator-form");
+    const resultBox = document.getElementById("result-box");
+    const formMessage = document.getElementById("form-message");
+    const root = document.documentElement;
+    const calculatorView = document.getElementById("calculator-view");
+    const themeView = document.getElementById("theme-view");
+
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      let pointerX = window.innerWidth / 2;
+      let pointerY = window.innerHeight / 2;
+      let pointerFrame = 0;
+      const updatePointerGlow = () => {
+        root.style.setProperty("--cursor-x", `${pointerX}px`);
+        root.style.setProperty("--cursor-y", `${pointerY}px`);
+        pointerFrame = 0;
+      };
+      window.addEventListener("pointermove", event => {
+        pointerX = event.clientX;
+        pointerY = event.clientY;
+        if (!pointerFrame) pointerFrame = requestAnimationFrame(updatePointerGlow);
+      }, { passive: true });
+      window.addEventListener("blur", () => {
+        pointerX = window.innerWidth / 2;
+        pointerY = window.innerHeight / 2;
+        if (!pointerFrame) pointerFrame = requestAnimationFrame(updatePointerGlow);
+      });
+    }
+
+    function format(value) {
+      if (typeof value === "string") return value;
+      if (!Number.isFinite(value)) return "Not defined";
+      if (value !== 0 && Math.abs(value) < .000001) return value.toExponential(3);
+      return Number(value.toPrecision(8)).toLocaleString(undefined, { maximumFractionDigits: 6 });
+    }
+
+    function renderCategories() {
+      categoryList.replaceChildren();
+      categories.forEach(category => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `category-chip${category === activeCategory ? " active" : ""}`;
+        button.textContent = category;
+        button.addEventListener("click", () => {
+          activeCategory = category;
+          renderCategories();
+          renderFormulaList();
+        });
+        categoryList.append(button);
+      });
+    }
+
+    function renderFormulaList() {
+      const query = searchInput.value.trim().toLowerCase();
+      const matches = formulas.filter(formula => {
+        const matchesCategory = activeCategory === "All" || formula.category === activeCategory;
+        const haystack = `${formula.name} ${formula.category} ${formula.equation} ${formula.description}`.toLowerCase();
+        return matchesCategory && haystack.includes(query);
+      });
+      formulaList.replaceChildren();
+      document.getElementById("visible-count").textContent = `· ${matches.length}`;
+      if (!matches.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-list";
+        empty.textContent = "No formulas found. Try another search or subject.";
+        formulaList.append(empty);
+        return;
+      }
+
+      matches.forEach(formula => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `formula-item${formula.id === activeFormulaId ? " active" : ""}`;
+        button.setAttribute("role", "option");
+        button.setAttribute("aria-selected", String(formula.id === activeFormulaId));
+        const icon = document.createElement("span");
+        icon.className = "formula-icon";
+        icon.textContent = categoryMarks[formula.category] || "ƒ";
+        const title = document.createElement("span");
+        title.className = "formula-name";
+        title.textContent = formula.name;
+        button.append(icon, title);
+        button.addEventListener("click", () => selectFormula(formula.id));
+        formulaList.append(button);
+      });
+    }
+
+    function renderFields(formula) {
+      fieldGrid.replaceChildren();
+      formula.fields.forEach(field => {
+        const wrapper = document.createElement("div");
+        wrapper.className = `field${field.type === "list" || field.wide ? " wide" : ""}`;
+        const label = document.createElement("label");
+        label.htmlFor = `input-${field.key}`;
+        label.textContent = field.label;
+        const shell = document.createElement("div");
+        shell.className = "input-shell";
+        const input = document.createElement(field.type === "select" ? "select" : "input");
+        input.id = `input-${field.key}`;
+        input.name = field.key;
+        input.required = true;
+        if (field.type === "select") {
+          field.options.forEach(option => {
+            const optionElement = document.createElement("option");
+            optionElement.value = option.value;
+            optionElement.textContent = option.label;
+            input.append(optionElement);
+          });
+          input.value = field.defaultValue;
+        } else {
+          input.type = field.type === "list" ? "text" : "number";
+          input.autocomplete = "off";
+          input.placeholder = field.type === "list" ? "e.g. 4, 7, 9, 12" : `Enter ${field.key}`;
+          if (field.type === "number") input.step = "any";
+          if (field.type === "list") input.inputMode = "decimal";
+        }
+        shell.append(input);
+        if (field.unit) {
+          const unit = document.createElement("span");
+          unit.className = "unit";
+          unit.textContent = field.unit;
+          shell.append(unit);
+        }
+        wrapper.append(label, shell);
+        fieldGrid.append(wrapper);
+      });
+    }
+
+    function renderEquation(formula) {
+      const equation = document.getElementById("formula-equation");
+      equation.dataset.formulaId = formula.id;
+      const latex = latexEquations[formula.id];
+      if (!latex || !window.MathJax?.typesetPromise) {
+        equation.textContent = formula.equation;
+        return;
+      }
+
+      window.MathJax.typesetClear?.([equation]);
+      equation.textContent = `\\(${latex}\\)`;
+      window.MathJax.typesetPromise([equation]).catch(error => {
+        if (equation.dataset.formulaId === formula.id) equation.textContent = formula.equation;
+        console.error(`LaTeX rendering failed for ${formula.id}.`, error);
+      });
+    }
+
+    function selectFormula(id) {
+      const formula = formulas.find(item => item.id === id);
+      if (!formula) return;
+      activeFormulaId = id;
+      activeCategory = formula.category;
+      document.getElementById("formula-title").textContent = formula.name;
+      document.getElementById("formula-description").textContent = formula.description;
+      renderEquation(formula);
+      document.getElementById("formula-eyebrow").textContent =
+        `${String(formulas.indexOf(formula) + 1).padStart(2, "0")} / ${formula.category.toUpperCase()}`;
+      document.getElementById("category-tag").textContent = formula.category;
+      document.getElementById("breadcrumb-current").textContent = formula.category;
+      document.getElementById("visual-stage").innerHTML = visuals[formula.visual] || visuals.statistics;
+      document.getElementById("visual-caption").textContent = visualCaptions[formula.visual] || "A visual guide to the quantities in this formula.";
+      const note = document.getElementById("formula-note");
+      note.replaceChildren();
+      const strong = document.createElement("strong");
+      strong.textContent = "Remember: ";
+      note.append(strong, document.createTextNode(formula.note || formula.description));
+      renderFields(formula);
+      resultBox.classList.remove("show");
+      resultBox.replaceChildren();
+      formMessage.textContent = "";
+      renderCategories();
+      renderFormulaList();
+      showCalculator();
+    }
+
+    function readValues(formula) {
+      const values = {};
+      for (const field of formula.fields) {
+        const input = form.elements.namedItem(field.key);
+        const raw = input.value.trim();
+        if (!raw) throw new Error(`Enter a value for ${field.label.toLowerCase()}.`);
+        if (field.type === "select") {
+          values[field.key] = raw;
+        } else if (field.type === "list") {
+          const parts = raw.split(/[,;\s]+/).filter(Boolean);
+          const parsed = parts.map(Number);
+          if (!parsed.length || parsed.some(value => !Number.isFinite(value))) throw new Error(`Enter valid numbers for ${field.label.toLowerCase()}, separated by commas.`);
+          values[field.key] = parsed;
+        } else {
+          const parsed = Number(raw);
+          if (!Number.isFinite(parsed)) throw new Error(`Enter a valid number for ${field.label.toLowerCase()}.`);
+          values[field.key] = parsed;
+        }
+      }
+      return values;
+    }
+
+    function showResults(results) {
+      resultBox.replaceChildren();
+      const title = document.createElement("p");
+      title.className = "result-title";
+      title.textContent = "Your result";
+      resultBox.append(title);
+      results.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "result-row";
+        const label = document.createElement("span");
+        label.textContent = item.label;
+        const value = document.createElement("strong");
+        value.textContent = `${format(item.value)}${item.unit ? ` ${item.unit}` : ""}`;
+        row.append(label, value);
+        resultBox.append(row);
+      });
+      resultBox.classList.add("show");
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const formula = formulas.find(item => item.id === activeFormulaId);
+      try {
+        const values = readValues(formula);
+        showResults(formula.solve(values));
+        formMessage.textContent = "";
+      } catch (error) {
+        resultBox.classList.remove("show");
+        resultBox.replaceChildren();
+        formMessage.textContent = error.message;
+      }
+    });
+
+    searchInput.addEventListener("input", () => {
+      if (searchInput.value.trim()) activeCategory = "All";
+      renderCategories();
+      renderFormulaList();
+    });
+    document.getElementById("catalog-total").textContent = `${formulas.length} formulas`;
+
+    function showCalculator() {
+      calculatorView.classList.remove("hidden");
+      themeView.classList.remove("active");
+      document.getElementById("breadcrumb-current").textContent =
+        formulas.find(item => item.id === activeFormulaId).category;
+      document.getElementById("open-theme").setAttribute("aria-pressed", "false");
+    }
+    function showTheme() {
+      calculatorView.classList.add("hidden");
+      themeView.classList.add("active");
+      document.getElementById("breadcrumb-current").textContent = "Appearance";
+      document.getElementById("open-theme").setAttribute("aria-pressed", "true");
+    }
+    document.getElementById("open-theme").addEventListener("click", showTheme);
+    document.getElementById("back-to-calculator").addEventListener("click", showCalculator);
+
+    const palettes = [
+      { id: "paper", name: "Paper & clay", note: "Warm, grounded", colors: { bg: "#f2f1e9", surface: "#fffefa", surfaceAlt: "#e9eee7", ink: "#202a2d", muted: "#6d7978", line: "#dce1d8", accent: "#b94f36", accentSoft: "#f7e6dc", gold: "#d49b3f" }, swatch: "#f2f1e9", accent: "#b94f36" },
+      { id: "mint", name: "Mint study", note: "Fresh, focused", colors: { bg: "#e8f1eb", surface: "#fbfffc", surfaceAlt: "#dcebe1", ink: "#1d302d", muted: "#61746e", line: "#d0e0d5", accent: "#287568", accentSoft: "#dcefe9", gold: "#d3a64e" }, swatch: "#e8f1eb", accent: "#287568" },
+      { id: "lavender", name: "Lavender dusk", note: "Soft, thoughtful", colors: { bg: "#eeeaf4", surface: "#fffefe", surfaceAlt: "#e5dff0", ink: "#2c2835", muted: "#777080", line: "#ddd6e8", accent: "#7653a6", accentSoft: "#eee6f8", gold: "#d4a557" }, swatch: "#eeeaf4", accent: "#7653a6" },
+      { id: "night", name: "Night mode", note: "Low-light friendly", colors: { bg: "#172023", surface: "#202c30", surfaceAlt: "#28373a", ink: "#edf2ec", muted: "#abb9b3", line: "#3a4b4d", accent: "#e09168", accentSoft: "#3f302c", gold: "#e1bc6e" }, swatch: "#172023", accent: "#e09168" }
+    ];
+
+    function applyColors(colors) {
+      Object.entries(colors).forEach(([name, value]) => root.style.setProperty(`--${name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`, value));
+    }
+
+    function storeTheme(theme) {
+      localStorage.setItem("formula-field-theme", JSON.stringify(theme));
+    }
+
+    function applyPreset(palette) {
+      applyColors(palette.colors);
+      document.getElementById("background-picker").value = palette.colors.bg;
+      document.getElementById("color-value").textContent = palette.colors.bg.toUpperCase();
+      document.querySelectorAll(".theme-option").forEach(option => {
+        option.classList.toggle("active", option.dataset.palette === palette.id);
+      });
+      storeTheme({ id: palette.id });
+    }
+
+    function customColors(background) {
+      const hex = background.replace("#", "");
+      const red = parseInt(hex.slice(0, 2), 16);
+      const green = parseInt(hex.slice(2, 4), 16);
+      const blue = parseInt(hex.slice(4, 6), 16);
+      const luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
+      const dark = luminance < .53;
+      return {
+        bg: background,
+        surface: dark ? mixColor(background, "#263235", .72) : mixColor(background, "#ffffff", .82),
+        surfaceAlt: dark ? mixColor(background, "#ffffff", .12) : mixColor(background, "#25302f", .06),
+        ink: dark ? "#f0f3ed" : "#202a2d",
+        muted: dark ? "#afbbb5" : "#6d7978",
+        line: dark ? mixColor(background, "#ffffff", .2) : mixColor(background, "#202a2d", .13)
+      };
+    }
+
+    function mixColor(first, second, amount) {
+      const a = first.slice(1).match(/.{2}/g).map(value => parseInt(value, 16));
+      const b = second.slice(1).match(/.{2}/g).map(value => parseInt(value, 16));
+      return `#${a.map((value, index) => Math.round(value * (1 - amount) + b[index] * amount).toString(16).padStart(2, "0")).join("")}`;
+    }
+
+    function renderThemeOptions() {
+      const container = document.getElementById("theme-options");
+      palettes.forEach(palette => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "theme-option";
+        button.dataset.palette = palette.id;
+        const swatch = document.createElement("span");
+        swatch.className = "swatch";
+        swatch.style.setProperty("--swatch", palette.swatch);
+        swatch.style.setProperty("--swatch-accent", palette.accent);
+        const name = document.createElement("strong");
+        name.textContent = palette.name;
+        const note = document.createElement("small");
+        note.textContent = palette.note;
+        button.append(swatch, name, note);
+        button.addEventListener("click", () => applyPreset(palette));
+        container.append(button);
+      });
+    }
+
+    document.getElementById("background-picker").addEventListener("input", event => {
+      const background = event.target.value;
+      applyColors(customColors(background));
+      document.getElementById("color-value").textContent = background.toUpperCase();
+      document.querySelectorAll(".theme-option").forEach(option => option.classList.remove("active"));
+      storeTheme({ id: "custom", background });
+    });
+
+    renderThemeOptions();
+    renderCategories();
+    selectFormula(activeFormulaId);
+
+    window.addEventListener("load", () => {
+      if (window.MathJax?.typesetPromise) {
+        const formula = formulas.find(item => item.id === activeFormulaId);
+        if (formula) renderEquation(formula);
+      }
+    }, { once: true });
+
+    const savedTheme = localStorage.getItem("formula-field-theme");
+    if (savedTheme) {
+      const saved = JSON.parse(savedTheme);
+      if (saved.id === "custom" && /^#[\da-f]{6}$/i.test(saved.background)) {
+        applyColors(customColors(saved.background));
+        document.getElementById("background-picker").value = saved.background;
+        document.getElementById("color-value").textContent = saved.background.toUpperCase();
+      } else {
+        applyPreset(palettes.find(palette => palette.id === saved.id) || palettes[0]);
+      }
+    } else {
+      applyPreset(palettes[0]);
+    }
+  </script>
+</body>
+</html>
